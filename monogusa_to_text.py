@@ -244,6 +244,43 @@ def safe_filename(test_name):
     return name[:100] or "name_score"
 
 
+def make_export_name(text, fallback_name="name_score"):
+    lines = normalize_lines(text)
+    first_line = next((line.strip().rstrip("\\").strip()
+                       for line in text.lstrip("\ufeff").splitlines()
+                       if line.strip().rstrip("\\").strip()), "")
+    first_line = re.sub(r"^#{1,6}\s+", "", first_line)
+    # Older exports start directly with the student number or column headers.
+    if not lines or re.fullmatch(r"[0-9]{6,10}", lines[0]) or lines[0] in {
+        "生徒番号", "表示名", "回答状況", "点数"
+    }:
+        title = fallback_name.strip() or "name_score"
+    else:
+        title = first_line
+
+    # Read actual score denominators; do not use the parser's default 100
+    # for unanswered students, or page counters in the heading.
+    counts = set()
+    for block in split_student_blocks(lines):
+        if len(block) < 3 or block[2] not in {"完了", "未回答", "回答中"}:
+            continue
+        for line in block[3:]:
+            match = re.fullmatch(r"[0-9]+\s*/\s*([0-9]+)\s*点?", line)
+            if match:
+                counts.add(int(match.group(1)))
+                break
+            if line in {"完了", "未回答", "回答中"}:
+                break
+    if len(counts) > 1:
+        raise ValueError("点数の分母が混在しているため問題数を決められません。1つのテストのデータを入力してください。")
+    count = next(iter(counts), None)
+    if count is not None:
+        suffix = f"{count}問"
+        if not title.endswith(suffix):
+            title += suffix
+    return safe_filename(title), count
+
+
 def make_download_html(files, export_id):
     # Embed data as base64 and escape '<' in JSON so user input cannot end
     # the script element. Downloads happen in the browser, never on the server.
@@ -282,10 +319,12 @@ def main():
     st.set_page_config(page_title="名前・正解数抽出", layout="centered")
     st.title("名前・正解数抽出アプリ")
     st.caption("データを入れて「確認」を押すと、TXTとPNGグラフを作成します。")
+    st.caption("ファイル名はデータ先頭のテスト名に問題数を付けて自動作成します。")
     st.info("Desktopに保存する場合は、ブラウザのダウンロード先をDesktopに設定してください。")
 
     with st.form("export_form"):
         test_name = st.text_input("テスト名を入力してください", value="name_score")
+        fallback_name = st.text_input("先頭にテスト名がないデータの場合のみ入力（任意）", value="")
         uploaded_file = st.file_uploader(
             "txt または csv ファイルをドラッグ＆ドロップしてください", type=["txt", "csv"]
         )
@@ -306,6 +345,11 @@ def main():
                 else:
                     name = safe_filename(test_name)
                     graph, _, _ = make_graph(pd.DataFrame(results), test_name.strip() or name)
+                    upload_name = re.sub(r"\.(txt|csv)$", "", uploaded_file.name, flags=re.I) if uploaded_file else "name_score"
+                    name, question_count = make_export_name(text, fallback_name.strip() or upload_name)
+                    if question_count is None:
+                        st.warning("問題数を読み取れないため、ファイル名にはテスト名のみを使用します。")
+                    graph, _, _ = make_graph(pd.DataFrame(results), name)
                     files = [
                         (f"{name}.txt", "text/plain", make_output_text(results)),
                         (f"{name}_グラフ.png", "image/png", graph.getvalue()),
