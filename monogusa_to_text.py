@@ -330,12 +330,11 @@ def main():
     st.set_page_config(page_title="名前・正解数抽出", layout="centered")
     st.title("名前・正解数抽出アプリ")
     st.caption("データを入れて「確認」を押すと、TXTとPNGグラフを作成します。")
-    st.caption("ファイル名はデータ先頭のテスト名に問題数を付けて自動作成します。")
     st.info("Desktopに保存する場合は、ブラウザのダウンロード先をDesktopに設定してください。")
+    st.caption("ファイルをドロップして「確認」を押すと、テスト名＋問題数でTXTとPNGを作成します。")
 
     with st.form("export_form"):
         test_name = st.text_input("テスト名を入力してください", value="name_score")
-        fallback_name = st.text_input("先頭にテスト名がないデータの場合のみ入力（任意）", value="")
         uploaded_file = st.file_uploader(
             "txt または csv ファイルをドラッグ＆ドロップしてください", type=["txt", "csv"]
         )
@@ -349,6 +348,11 @@ def main():
             text = read_file(uploaded_file) if uploaded_file is not None else pasted_text
             if not text.strip():
                 st.warning("ファイルをドロップするか、データを貼り付けてください。")
+            text = read_file(uploaded_file) if uploaded_file is not None else ""
+            if uploaded_file is None:
+                st.warning("ファイルをドロップしてください。")
+            elif not text.strip():
+                st.warning("ファイルが空です。データを含むファイルをドロップしてください。")
             else:
                 results = extract_name_score(text)
                 if not results:
@@ -356,8 +360,8 @@ def main():
                 else:
                     name = safe_filename(test_name)
                     graph, _, _ = make_graph(pd.DataFrame(results), test_name.strip() or name)
-                    upload_name = re.sub(r"\.(txt|csv)$", "", uploaded_file.name, flags=re.I) if uploaded_file else "name_score"
-                    name, question_count = make_export_name(text, fallback_name.strip() or upload_name)
+                    upload_name = re.sub(r"\.(txt|csv)$", "", uploaded_file.name, flags=re.I)
+                    name, question_count = make_export_name(text, upload_name)
                     if question_count is None:
                         st.warning("問題数を読み取れないため、ファイル名にはテスト名のみを使用します。")
                     graph, _, _ = make_graph(pd.DataFrame(results), name)
@@ -376,6 +380,7 @@ def main():
             st.error(str(exc))
 
     output = st.session_state.get("export_files")
+    st.caption("Desktopに保存する場合は、ブラウザのダウンロード先をDesktopに設定してください。")
     if output:
         st.success(f"{output['count']}名分のTXTとPNGを作成しました。")
         st.caption("自動で保存されない場合は、下のボタンから保存してください。")
