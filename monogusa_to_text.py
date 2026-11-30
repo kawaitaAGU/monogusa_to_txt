@@ -12,18 +12,6 @@ import streamlit.components.v1 as components
 import matplotlib.pyplot as plt
 import matplotlib.font_manager as fm
 
-def read_file(uploaded_file):
-    raw = uploaded_file.getvalue()
-
-    for enc in ["utf-8-sig", "utf-8", "cp932", "shift_jis"]:
-        try:
-            return raw.decode(enc)
-        except UnicodeDecodeError:
-            pass
-
-    raise ValueError("文字コードを読み取れません。UTF-8のTXTまたはCSVで保存してください。")
-
-
 def mask_name(name):
     name = re.sub(r"\s+", " ", name.strip())
     parts = name.split(" ")
@@ -213,7 +201,6 @@ def make_graph(df, test_name):
         )
     )
 
-    ax.set_title(test_name)
     # Keep the title in a separate top margin, above the 100-point labels.
     title = textwrap.fill(test_name, width=max(30, int(fig.get_figwidth() * 4)))
     fig.suptitle(title, y=0.98, fontsize=14).set_in_layout(False)
@@ -221,11 +208,9 @@ def make_graph(df, test_name):
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=90)
     ax.set_ylim(0, 100)
-    ax.legend()
     ax.legend(loc="upper right")
     ax.grid(axis="y", linestyle="--", alpha=0.3)
 
-    fig.tight_layout()
     # Use only the figure title; clear any legacy title above the axes.
     for location in ("left", "center", "right"):
         ax.set_title("", loc=location)
@@ -329,34 +314,22 @@ if (!alreadyStarted) {
 def main():
     st.set_page_config(page_title="名前・正解数抽出", layout="centered")
     st.title("名前・正解数抽出アプリ")
-    st.caption("データを入れて「確認」を押すと、TXTとPNGグラフを作成します。")
-    st.info("Desktopに保存する場合は、ブラウザのダウンロード先をDesktopに設定してください。")
     st.caption("データを貼り付けて「確認」を押すと、テスト名＋問題数でTXTとPNGを作成します。")
 
     with st.form("export_form"):
-        test_name = st.text_input("テスト名を入力してください", value="name_score")
-        uploaded_file = st.file_uploader(
-            "txt または csv ファイルをドラッグ＆ドロップしてください", type=["txt", "csv"]
-        )
-        pasted_text = st.text_area("または、ここにデータを直接コピペしてください", height=300)
-        st.caption("ファイルと貼り付けの両方がある場合は、ファイルを使用します。")
         text = st.text_area("ここにデータを直接コピペしてください", height=300)
         submitted = st.form_submit_button("確認", type="primary")
 
     if submitted:
         st.session_state.pop("export_files", None)
         try:
-            text = read_file(uploaded_file) if uploaded_file is not None else pasted_text
             if not text.strip():
-                st.warning("ファイルをドロップするか、データを貼り付けてください。")
                 st.warning("データを貼り付けてください。")
             else:
                 results = extract_name_score(text)
                 if not results:
                     st.warning("生徒データが見つかりません。生徒番号・表示名・回答状況・点数を含めてください。")
                 else:
-                    name = safe_filename(test_name)
-                    graph, _, _ = make_graph(pd.DataFrame(results), test_name.strip() or name)
                     name, question_count = make_export_name(text)
                     if question_count is None:
                         st.warning("問題数を読み取れないため、ファイル名にはテスト名のみを使用します。")
