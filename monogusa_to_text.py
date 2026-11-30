@@ -187,20 +187,6 @@ def make_graph(df, test_name):
         label=f"平均＋SD {mean + sd:.2f}"
     )
 
-    ax.text(
-        0.02,
-        0.95,
-        f"平均 = {mean:.2f}\nSD = {sd:.2f}",
-        transform=ax.transAxes,
-        fontsize=12,
-        va="top",
-        bbox=dict(
-            boxstyle="round",
-            facecolor="white",
-            alpha=0.8
-        )
-    )
-
     # Keep the title in a separate top margin, above the 100-point labels.
     title = textwrap.fill(test_name, width=max(30, int(fig.get_figwidth() * 4)))
     fig.suptitle(title, y=0.98, fontsize=14).set_in_layout(False)
@@ -208,15 +194,25 @@ def make_graph(df, test_name):
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=90)
     ax.set_ylim(0, 100)
-    ax.legend(loc="upper right")
     ax.grid(axis="y", linestyle="--", alpha=0.3)
 
     # Use only the figure title; clear any legacy title above the axes.
     for location in ("left", "center", "right"):
         ax.set_title("", loc=location)
 
-    title_margin = 0.08 + 0.05 * title.count("\n")
+    # Reserve separate rows for the title and summary, outside the plot.
+    extra_title_height = 0.05 * title.count("\n")
+    title_margin = 0.20 + extra_title_height
     fig.tight_layout(rect=(0, 0, 1, 1 - title_margin))
+    fig.text(
+        ax.get_position().x0,
+        0.90 - extra_title_height,
+        f"平均 = {mean:.2f}\nSD = {sd:.2f}",
+        fontsize=12,
+        ha="left",
+        va="top",
+        bbox=dict(boxstyle="round", facecolor="white", edgecolor="black"),
+    )
 
     buffer = io.BytesIO()
     fig.savefig(buffer, format="png", dpi=200)
