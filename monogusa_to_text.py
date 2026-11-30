@@ -2,6 +2,7 @@ import base64
 import csv
 import json
 import re
+import textwrap
 import uuid
 import io
 import numpy as np
@@ -213,14 +214,20 @@ def make_graph(df, test_name):
     )
 
     ax.set_title(test_name)
+    # Keep the title in a separate top margin, above the 100-point labels.
+    title = textwrap.fill(test_name, width=max(30, int(fig.get_figwidth() * 4)))
+    fig.suptitle(title, y=0.98, fontsize=14).set_in_layout(False)
     ax.set_ylabel("点数（100点換算）")
     ax.set_xticks(x)
     ax.set_xticklabels(names, rotation=90)
     ax.set_ylim(0, 100)
     ax.legend()
+    ax.legend(loc="upper right")
     ax.grid(axis="y", linestyle="--", alpha=0.3)
 
     fig.tight_layout()
+    title_margin = 0.08 + 0.05 * title.count("\n")
+    fig.tight_layout(rect=(0, 0, 1, 1 - title_margin))
 
     buffer = io.BytesIO()
     fig.savefig(buffer, format="png", dpi=200)
