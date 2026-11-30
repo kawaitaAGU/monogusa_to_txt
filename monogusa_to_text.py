@@ -314,9 +314,9 @@ def main():
                     html = make_download_html(files, uuid.uuid4().hex)
                     # Newer Streamlit releases replace components.html with st.iframe.
                     if hasattr(st, "iframe"):
-                        st.iframe(html, height=0)
+                        st.iframe(html, height=1)
                     else:
-                        components.html(html, height=0)
+                        components.html(html, height=1)
         except ValueError as exc:
             st.error(str(exc))
 
