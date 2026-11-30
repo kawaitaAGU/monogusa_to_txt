@@ -331,7 +331,7 @@ def main():
     st.title("名前・正解数抽出アプリ")
     st.caption("データを入れて「確認」を押すと、TXTとPNGグラフを作成します。")
     st.info("Desktopに保存する場合は、ブラウザのダウンロード先をDesktopに設定してください。")
-    st.caption("ファイルをドロップして「確認」を押すと、テスト名＋問題数でTXTとPNGを作成します。")
+    st.caption("データを貼り付けて「確認」を押すと、テスト名＋問題数でTXTとPNGを作成します。")
 
     with st.form("export_form"):
         test_name = st.text_input("テスト名を入力してください", value="name_score")
@@ -340,6 +340,7 @@ def main():
         )
         pasted_text = st.text_area("または、ここにデータを直接コピペしてください", height=300)
         st.caption("ファイルと貼り付けの両方がある場合は、ファイルを使用します。")
+        text = st.text_area("ここにデータを直接コピペしてください", height=300)
         submitted = st.form_submit_button("確認", type="primary")
 
     if submitted:
@@ -348,11 +349,7 @@ def main():
             text = read_file(uploaded_file) if uploaded_file is not None else pasted_text
             if not text.strip():
                 st.warning("ファイルをドロップするか、データを貼り付けてください。")
-            text = read_file(uploaded_file) if uploaded_file is not None else ""
-            if uploaded_file is None:
-                st.warning("ファイルをドロップしてください。")
-            elif not text.strip():
-                st.warning("ファイルが空です。データを含むファイルをドロップしてください。")
+                st.warning("データを貼り付けてください。")
             else:
                 results = extract_name_score(text)
                 if not results:
@@ -360,8 +357,7 @@ def main():
                 else:
                     name = safe_filename(test_name)
                     graph, _, _ = make_graph(pd.DataFrame(results), test_name.strip() or name)
-                    upload_name = re.sub(r"\.(txt|csv)$", "", uploaded_file.name, flags=re.I)
-                    name, question_count = make_export_name(text, upload_name)
+                    name, question_count = make_export_name(text)
                     if question_count is None:
                         st.warning("問題数を読み取れないため、ファイル名にはテスト名のみを使用します。")
                     graph, _, _ = make_graph(pd.DataFrame(results), name)
