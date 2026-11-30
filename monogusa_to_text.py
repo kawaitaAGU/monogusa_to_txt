@@ -226,6 +226,10 @@ def make_graph(df, test_name):
     ax.grid(axis="y", linestyle="--", alpha=0.3)
 
     fig.tight_layout()
+    # Use only the figure title; clear any legacy title above the axes.
+    for location in ("left", "center", "right"):
+        ax.set_title("", loc=location)
+
     title_margin = 0.08 + 0.05 * title.count("\n")
     fig.tight_layout(rect=(0, 0, 1, 1 - title_margin))
 
